@@ -1,0 +1,245 @@
+---
+description:
+globs:
+alwaysApply: true
+---
+```markdown
+# Code Guideline: Keyword-Based Information Gathering, Summarization, and Alerting Service
+
+## 1. Project Overview
+
+This project develops an automated bot that collects, summarizes, and delivers web information based on user-defined keywords and timeframes via Telegram. It leverages Google Custom Search API, Airtable API, and Telegram Bot API, automated through Make.
+
+**Key Architectural Decisions:**
+
+*   **Make for Automation:** The primary workflow orchestration is handled by Make (formerly Integromat/Zapier).
+*   **Python on Cloud Run:** Data processing (summarization, filtering) is implemented in Python and deployed on Google Cloud Run.
+*   **Airtable for Data Storage:** Airtable serves as the database for storing and managing collected data, including duplicate detection.
+
+## 2. Core Principles
+
+*   **Maintainability:** Code should be easy to understand, modify, and debug.
+*   **Readability:** Code should be clear, concise, and well-documented.
+*   **Efficiency:** Code should minimize resource usage and execution time.
+*   **Testability:** Code should be designed to be easily tested and validated.
+*   **Security:** Implement security best practices to protect sensitive data.
+
+## 3. Language-Specific Guidelines
+
+### 3.1 Python
+
+#### File Organization and Directory Structure
+
+Follow the defined structure:
+
+```
+/
+├── makefile              # 빌드 및 배포 자동화
+├── requirements.txt      # Python 의존성 관리
+├── main.py               # Python 스크립트 진입점
+├── search.py             # Google Custom Search API 호출 및 결과 처리
+├── data_processing.py    # 데이터 요약 및 필터링 로직
+├── notification.py       # Telegram 알림 전송 로직
+├── config.py             # 환경 설정 및 API 키 관리
+└── utils.py              # 유틸리티 함수
+```
+
+*   `main.py`: Entry point for the Python application.
+*   `search.py`: Handles interactions with the Google Custom Search API.
+*   `data_processing.py`: Contains logic for data summarization, filtering, and duplicate detection.
+*   `notification.py`: Responsible for sending notifications via the Telegram Bot API.
+*   `config.py`: Stores configuration settings and API keys (using environment variables or Airtable Secrets).
+*   `utils.py`: Contains utility functions used across multiple modules.
+
+#### Import/Dependency Management
+
+*   **MUST** Use `requirements.txt` to manage Python dependencies.
+*   **MUST** Specify package versions in `requirements.txt` for reproducibility.
+*   **MUST** Keep dependencies up-to-date.
+*   **MUST** Use absolute imports for internal modules (`from project.module import ...`).
+*   **MUST** Group imports in the following order:
+    1.  Standard library imports
+    2.  Third-party library imports
+    3.  Local application imports
+
+Example:
+
+```python
+# Standard library imports
+import os
+import json
+
+# Third-party library imports
+import requests
+from bs4 import BeautifulSoup
+
+# Local application imports
+from utils import some_utility_function
+```
+
+#### Error Handling Patterns
+
+*   **MUST** Use `try...except` blocks for handling potential exceptions.
+*   **MUST** Log exceptions with sufficient context (e.g., request parameters, API responses).
+*   **MUST** Implement retry mechanisms for transient errors (e.g., network issues, API rate limits).
+*   **MUST NOT** Use bare `except:` clauses. Always specify the exception type.
+*   **MUST** Raise exceptions when appropriate to signal errors to calling functions.
+
+Example:
+
+```python
+import requests
+import logging
+
+def fetch_data(url):
+    try:
+        response = requests.get(url)
+        response.raise_for_status()  # Raise HTTPError for bad responses (4xx or 5xx)
+        return response.json()
+    except requests.exceptions.RequestException as e:
+        logging.error(f"Error fetching data from {url}: {e}")
+        return None
+    except json.JSONDecodeError as e:
+        logging.error(f"Error decoding JSON from {url}: {e}")
+        return None
+    except Exception as e:
+        logging.exception(f"Unexpected error fetching data from {url}: {e}")
+        return None
+```
+
+### 3.2 Make (formerly Integromat/Zapier)
+
+*   **MUST** Use descriptive names for modules and variables.
+*   **MUST** Document each module's purpose and configuration.
+*   **MUST** Handle errors gracefully using error handling modules.
+*   **MUST** Use consistent data mapping conventions.
+*   **MUST** Break down complex scenarios into smaller, reusable modules.
+*   **MUST** Store sensitive information (API keys, tokens) in Airtable Secrets or Make's built-in credential management.
+*   **MUST** Implement logging to track scenario execution and identify issues.
+
+### 3.3 Google Cloud Run
+
+*   **MUST** Configure resource limits (CPU, memory) appropriately.
+*   **MUST** Use environment variables for configuration.
+*   **MUST** Implement proper logging and monitoring.
+*   **MUST** Ensure the container is stateless and can handle multiple concurrent requests.
+*   **MUST** Use a lightweight base image to minimize container size and startup time.
+
+## 4. Code Style Rules
+
+### MUST Follow:
+
+*   **PEP 8 Compliance:** Follow PEP 8 style guidelines for Python code.  This ensures consistency and readability. Use a linter (e.g., `flake8`, `pylint`) to enforce PEP 8 compliance.
+    *   **Rationale:** Improves code readability and maintainability.
+*   **Descriptive Variable and Function Names:** Use names that clearly indicate the purpose and content of variables and functions.
+    *   **Rationale:** Makes code easier to understand.
+*   **Comments:** Add comments to explain complex logic, non-obvious code, and design decisions.
+    *   **Rationale:** Helps other developers (and yourself) understand the code later.
+*   **Logging:** Use the `logging` module for logging application events.  Log levels should be used appropriately (DEBUG, INFO, WARNING, ERROR, CRITICAL).
+    *   **Rationale:** Provides valuable information for debugging and monitoring.
+*   **Error Handling:** Implement robust error handling to prevent application crashes and provide informative error messages.
+    *   **Rationale:** Improves application stability and user experience.
+*   **Code Reviews:** All code changes must be reviewed by another developer before being merged.
+    *   **Rationale:** Helps identify potential issues and improve code quality.
+*   **Use f-strings for string formatting:** Use f-strings instead of `%` formatting or `.format()`.
+    *   **Rationale:** f-strings are more readable and efficient.
+
+Example:
+
+```python
+# MUST: Use f-strings
+name = "Alice"
+age = 30
+message = f"Hello, {name}! You are {age} years old."
+print(message)
+
+# MUST NOT: Avoid % formatting
+message = "Hello, %s! You are %d years old." % (name, age) #Avoid this
+print(message)
+
+# MUST NOT: Avoid .format()
+message = "Hello, {}! You are {} years old.".format(name, age) #Avoid this
+print(message)
+```
+
+### MUST NOT Do:
+
+*   **Hardcoding Secrets:** Never hardcode API keys, passwords, or other sensitive information in the code.  Use environment variables or Airtable Secrets.
+    *   **Rationale:** Protects sensitive data from unauthorized access.
+*   **Ignoring Exceptions:** Do not catch exceptions and then do nothing.  Handle exceptions appropriately or re-raise them.
+    *   **Rationale:** Prevents errors from being silently ignored.
+*   **Over-commenting:** Avoid excessive or redundant comments.  Comments should explain *why* the code is doing something, not *what* it is doing.
+    *   **Rationale:** Keeps code clean and readable.
+*   **Long Functions:** Keep functions short and focused.  If a function is too long, break it down into smaller, more manageable functions.
+    *   **Rationale:** Improves code readability and maintainability.
+*   **Global Variables:** Minimize the use of global variables.  Use dependency injection or other techniques to pass data between functions.
+    *   **Rationale:** Reduces the risk of unintended side effects and makes code easier to test.
+*   **Complex Conditional Statements:** Simplify complex conditional statements by using helper functions or other techniques.
+    *   **Rationale:** Improves code readability.
+*   **Duplicated Code:** Avoid duplicating code.  Extract common logic into reusable functions or modules.
+    *   **Rationale:** Reduces code size and improves maintainability.
+*   **Making huge, multi responsibility module in single file:** Each module should have a single, well-defined purpose. Avoid creating monolithic modules that handle multiple unrelated tasks.
+    * **Rationale:** Enhances modularity and maintainability.
+*   **Define complex state management pattern:** Avoid introducing complex state management patterns unless absolutely necessary. For this project, a simple data flow is sufficient.
+    * **Rationale:** Keeps the project simple and easy to understand.
+*   **Unnecessary Complexity:** Avoid over-engineering solutions. Keep the code as simple and straightforward as possible.
+    *   **Rationale:** Reduces the risk of introducing bugs and makes code easier to maintain.
+
+## 5. Architecture Patterns
+
+*   **Component/Module Structure Guidelines:**
+    *   Each module should have a clear and well-defined responsibility (e.g., `search.py` handles search, `data_processing.py` handles data processing).
+    *   Modules should be loosely coupled, meaning they should have minimal dependencies on each other.
+    *   Modules should be easily testable in isolation.
+*   **Data Flow Patterns:**
+    *   Data flows from the Telegram Bot to Make, then to Google Cloud Run (Python script) for processing, and finally back to Make for sending notifications.
+    *   Airtable is used for persistent storage and duplicate detection.
+*   **State Management Conventions:**
+    *   For this MVP, state management should be kept simple.  Airtable serves as the primary data store.
+    *   Avoid complex state management patterns unless absolutely necessary.
+*   **API Design Standards:**
+    *   Use consistent naming conventions for API endpoints and parameters.
+    *   Return JSON data in a consistent format.
+    *   Handle errors gracefully and return informative error messages.
+    *   Use API keys or other authentication mechanisms to protect API endpoints.
+
+Example:
+
+```python
+# MUST: Example of a simple API endpoint in Google Cloud Run
+from flask import Flask, request, jsonify
+
+app = Flask(__name__)
+
+@app.route('/process_data', methods=['POST'])
+def process_data():
+    data = request.get_json()
+    if not data:
+        return jsonify({'error': 'No data provided'}), 400
+
+    # Process the data here
+    processed_data = data  # Placeholder for actual processing
+
+    return jsonify({'result': processed_data}), 200
+
+if __name__ == '__main__':
+    app.run(debug=False, host='0.0.0.0', port=int(os.environ.get('PORT', 8080)))
+```
+```python
+# MUST NOT: Example of a bad API endpoint (no error handling)
+from flask import Flask, request, jsonify
+
+app = Flask(__name__)
+
+@app.route('/process_data', methods=['POST'])
+def process_data():
+    data = request.get_json()
+    # No error handling - if request.get_json() fails, the app will crash.
+    processed_data = data  # Placeholder for actual processing
+
+    return jsonify({'result': processed_data}), 200
+
+if __name__ == '__main__':
+    app.run(debug=False, host='0.0.0.0', port=int(os.environ.get('PORT', 8080)))
+```
+

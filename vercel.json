@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "name": "keywordbot",
+  "builds": [
+    {
+      "src": "main.py",
+      "use": "@vercel/python"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "main.py"
+    }
+  ],
+  "env": {
+    "GOOGLE_CUSTOM_SEARCH_ENGINE_ID": "904df84d72cb94895"
+  },
+  "functions": {
+    "main.py": {
+      "maxDuration": 30
+    }
+  },
+  "regions": ["icn1"],
+  "framework": null
+}

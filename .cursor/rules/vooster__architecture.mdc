@@ -1,0 +1,144 @@
+---
+description:
+globs:
+alwaysApply: true
+---
+# Technical Requirements Document (TRD)
+
+## 1. Executive Technical Summary
+- **Project Overview**: 본 프로젝트는 사용자가 설정한 키워드와 기간에 따라 웹 정보를 수집, 요약, 텔레그램으로 알림을 제공하는 자동화 봇을 구축하는 것을 목표로 합니다. Google Custom Search API, Airtable API, Telegram Bot API를 사용하여 최소한의 코드로 MVP를 구현하고, Make를 통해 전체 프로세스를 자동화합니다.
+- **Core Technology Stack**: Python, Make, Google Cloud Run, Google Custom Search API, Airtable API, Telegram Bot API
+- **Key Technical Objectives**:
+    - 성능: 알림 전송 지연 ≤ 5분
+    - 정확도: 신규 콘텐츠 감지 정확도 95% 이상 (중복률 5% 이하)
+    - 확장성: 초기 사용자 100명 이상 지원 가능
+- **Critical Technical Assumptions**:
+    - Google Custom Search API 쿼터가 충분함 (초기 100건/일 예상)
+    - Telegram Bot API는 무료로 사용 가능함
+    - Airtable API는 안정적으로 동작함
+
+## 2. Tech Stack
+
+| Category          | Technology / Library        | Reasoning (Why it's chosen for this project) |
+| ----------------- | --------------------------- | -------------------------------------------- |
+| 언어                | Python                      | 스크립트 작성 및 API 연동 용이성, 다양한 라이브러리 지원               |
+| 자동화 플랫폼       | Make                        | 워크플로우 자동화 및 서비스 통합에 최적화, No-Code/Low-Code 접근 방식  |
+| 컨테이너 실행 환경 | Google Cloud Run            | 서버리스 환경 제공, 자동 스케일링 및 비용 효율성                      |
+| 검색 API           | Google Custom Search API   | 웹 검색 기능 제공, 키워드 기반 검색에 최적화                         |
+| 데이터 저장소       | Airtable API                | 데이터 저장, 중복 확인 및 관리 용이, NoSQL 데이터베이스로 유연성 확보    |
+| 알림               | Telegram Bot API            | 사용자에게 실시간 알림 전송                                         |
+| 기타               | `requests` (Python)        | HTTP 요청 처리                                                      |
+| 기타               | `beautifulsoup4` (Python)   | 웹 페이지 파싱 및 정보 추출                                         |
+
+## 3. System Architecture Design
+
+### Top-Level building blocks
+- **Telegram Bot Interface**:
+    - 사용자와의 인터페이스 역할 수행
+    - 키워드 및 검색 조건 입력 처리
+    - 알림 메시지 전송
+- **Make Workflow**:
+    - 전체 프로세스 자동화
+    - Google Custom Search API 호출
+    - 데이터 처리 및 필터링
+    - Airtable 연동
+    - Telegram Bot API 호출
+- **Google Custom Search API**:
+    - 키워드 기반 웹 검색 수행
+    - 검색 결과 반환
+- **Airtable**:
+    - 검색 결과 저장 및 중복 확인
+    - 데이터 관리
+- **Python Script (Google Cloud Run)**:
+    - 데이터 전처리, 요약 및 필터링 로직 구현
+    - (Phase 2) AI 요약 기능 구현
+
+### Top-Level Component Interaction Diagram
+
+```mermaid
+graph TD
+    A[Telegram Bot] --> B(Make);
+    B --> C{Google Custom Search API};
+    C --> B;
+    B --> D{Python Script (Cloud Run)};
+    D --> E[Airtable];
+    E --> D;
+    D --> B;
+    B --> A;
+```
+
+- 사용자가 Telegram Bot을 통해 키워드 및 검색 조건을 입력합니다.
+- Make는 Telegram Bot으로부터 입력을 받아 Google Custom Search API를 호출하여 검색을 수행합니다.
+- 검색 결과는 Make에서 Python Script (Google Cloud Run)으로 전달되어 데이터 전처리, 요약 및 필터링을 거칩니다.
+- Python Script는 Airtable을 통해 중복을 확인하고, 필요한 데이터를 저장합니다.
+- 최종적으로 Make는 처리된 데이터를 Telegram Bot API를 통해 사용자에게 알림을 전송합니다.
+
+### Code Organization & Convention
+**Domain-Driven Organization Strategy**
+- **Domain Separation**: 검색, 데이터 처리, 알림으로 도메인 분리
+- **Layer-Based Architecture**: API 호출, 데이터 처리, 알림 전송 레이어 분리
+- **Feature-Based Modules**: 각 기능별 모듈화 (예: `search.py`, `data_processing.py`, `notification.py`)
+
+**Universal File & Folder Structure**
+```
+/
+├── makefile              # 빌드 및 배포 자동화
+├── requirements.txt      # Python 의존성 관리
+├── main.py               # Python 스크립트 진입점
+├── search.py             # Google Custom Search API 호출 및 결과 처리
+├── data_processing.py    # 데이터 요약 및 필터링 로직
+├── notification.py       # Telegram 알림 전송 로직
+├── config.py             # 환경 설정 및 API 키 관리
+└── utils.py              # 유틸리티 함수
+```
+
+### Data Flow & Communication Patterns
+- **Client-Server Communication**: Telegram Bot <-> Make, Make <-> Google Cloud Run (API request/response)
+- **Database Interaction**: Python Script <-> Airtable API (CRUD operations)
+- **External Service Integration**: Make <-> Google Custom Search API, Make <-> Telegram Bot API
+- **Data Synchronization**: Airtable을 통한 데이터 중복 방지 및 최신 정보 유지
+
+## 4. Performance & Optimization Strategy
+- Google Custom Search API 쿼리 최적화 (필수 키워드, 정확한 검색 조건 사용)
+- 데이터 필터링 로직 효율화 (중복 URL 체크)
+- Python 코드 성능 최적화 (필요 시 캐싱 적용)
+- Make 시나리오 최적화 (불필요한 단계 제거)
+
+## 5. Implementation Roadmap & Milestones
+### Phase 1: Foundation (MVP Implementation)
+- **Core Infrastructure**: Make, Google Cloud Run, Airtable, Telegram Bot 연동
+- **Essential Features**: 키워드 기반 자동 검색, 결과 요약 및 중복 필터링, Telegram 실시간 알림
+- **Basic Security**: Telegram Bot 토큰, API Key Airtable Secrets에 암호화 저장
+- **Development Setup**: 개발 환경 구축 및 CI/CD 기본 설정
+- **Timeline**: 4주
+
+### Phase 2: Feature Enhancement
+- **Advanced Features**: Airtable 저장 및 카테고리 분류, 예약 스케줄 실행, AI 3줄 핵심 요약, 간단한 웹 대시보드
+- **Performance Optimization**: 시스템 성능 개선 및 확장성 확보
+- **Enhanced Security**: 보안 강화 및 데이터 보호
+- **Monitoring Implementation**: 시스템 모니터링 및 로깅 구현
+- **Timeline**: 8주
+
+## 6. Risk Assessment & Mitigation Strategies
+### Technical Risk Analysis
+- **Technology Risks**: Google Custom Search API 제한 (쿼터 초과), Telegram Bot API 오류
+- **Performance Risks**: 데이터 처리 지연, 알림 전송 지연
+- **Security Risks**: API Key 노출, 데이터 유출
+- **Integration Risks**: Make, Airtable, Telegram Bot API 연동 실패
+- **Mitigation Strategies**:
+    - Google Custom Search API 쿼터 모니터링 및 추가 쿼터 확보
+    - Telegram Bot API 오류 처리 및 재시도 로직 구현
+    - API Key Airtable Secrets에 안전하게 저장
+    - Make, Airtable, Telegram Bot API 연동 테스트 및 오류 처리
+
+### Project Delivery Risks
+- **Timeline Risks**: 개발 지연, 기능 구현 지연
+- **Resource Risks**: 개발 인력 부족, 기술 숙련도 부족
+- **Quality Risks**: 코드 품질 저하, 테스트 부족
+- **Deployment Risks**: 배포 실패, 환경 설정 오류
+- **Contingency Plans**:
+    - 개발 일정 조정 및 우선순위 조정
+    - 추가 개발 인력 확보 또는 외부 전문가 활용
+    - 코드 리뷰 및 충분한 테스트 수행
+    - 배포 전 충분한 테스트 및 환경 설정 확인
+

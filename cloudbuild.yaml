@@ -1,0 +1,96 @@
+# Google Cloud Build 설정 파일
+# T-010 작업: CI/CD 파이프라인에서 자동 통합 테스트 실행
+
+steps:
+  # 1. 코드 체크아웃
+  - name: 'gcr.io/cloud-builders/git'
+    args: ['clone', 'https://github.com/your-repo/keywordbot.git', '.']
+    
+  # 2. Python 의존성 설치
+  - name: 'python:3.11'
+    entrypoint: 'pip'
+    args: ['install', '-r', 'requirements.txt']
+    
+  # 3. 통합 테스트 실행
+  - name: 'python:3.11'
+    entrypoint: 'python'
+    args: ['test_integration.py']
+    env:
+      - 'GOOGLE_CUSTOM_SEARCH_ENGINE_ID=904df84d72cb94895'
+    
+  # 4. 보안 스캔 실행
+  - name: 'python:3.11'
+    entrypoint: 'python'
+    args: ['security_scanner.py', '--output', 'security_report.txt']
+    
+  # 5. Docker 이미지 빌드
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-t', 'gcr.io/$PROJECT_ID/keywordbot:$COMMIT_SHA', '.']
+    
+  # 6. Docker 이미지 푸시
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'gcr.io/$PROJECT_ID/keywordbot:$COMMIT_SHA']
+    
+  # 7. Google Cloud Run에 배포
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: 'gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - 'keywordbot'
+      - '--image'
+      - 'gcr.io/$PROJECT_ID/keywordbot:$COMMIT_SHA'
+      - '--region'
+      - 'asia-northeast3'
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
+      - '--port'
+      - '8080'
+      - '--memory'
+      - '1Gi'
+      - '--cpu'
+      - '1'
+      - '--max-instances'
+      - '10'
+      - '--set-env-vars'
+      - 'GOOGLE_CUSTOM_SEARCH_ENGINE_ID=904df84d72cb94895'
+    
+  # 8. 배포 후 헬스 체크
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        SERVICE_URL=$$(gcloud run services describe keywordbot --region=asia-northeast3 --format='value(status.url)')
+        echo "Service URL: $$SERVICE_URL"
+        
+        # 헬스 체크 실행
+        for i in {1..5}; do
+          if curl -f "$$SERVICE_URL/health"; then
+            echo "Health check passed"
+            exit 0
+          fi
+          echo "Health check attempt $$i failed, retrying in 10 seconds..."
+          sleep 10
+        done
+        
+        echo "Health check failed after 5 attempts"
+        exit 1
+
+# 빌드 옵션
+options:
+  machineType: 'E2_HIGHCPU_8'
+  diskSizeGb: 100
+  logging: CLOUD_LOGGING_ONLY
+
+# 빌드 타임아웃
+timeout: '1200s'
+
+# 빌드 트리거 설정
+substitutions:
+  _SERVICE_NAME: 'keywordbot'
+  _REGION: 'asia-northeast3'
+  _MEMORY: '1Gi'
+  _CPU: '1'
+  _MAX_INSTANCES: '10'

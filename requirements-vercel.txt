@@ -1,0 +1,38 @@
+# Vercel 배포용 Python 의존성
+# T-010 작업: Vercel 기반 배포 환경 구축
+
+# 웹 프레임워크
+Flask==2.3.3
+flask-cors==4.0.0
+
+# HTTP 클라이언트
+requests==2.31.0
+httpx==0.24.1
+
+# 데이터 처리
+beautifulsoup4==4.12.2
+lxml==4.9.3
+
+# 텔레그램 봇
+python-telegram-bot==20.5
+
+# Airtable API
+pyairtable==2.1.0
+
+# 환경 변수 관리
+python-dotenv==1.0.0
+
+# 암호화
+cryptography==41.0.4
+
+# 날짜/시간 처리
+python-dateutil==2.8.2
+
+# JSON 처리
+ujson==5.8.0
+
+# 로깅
+structlog==23.1.0
+
+# 유틸리티
+click==8.1.7
